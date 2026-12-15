@@ -3,6 +3,11 @@
 O FinanceControl tem contas de usuário: cada pessoa vê **só os próprios dados**. O login funciona com
 e-mail e senha (com confirmação do e-mail e "esqueci minha senha") e, opcionalmente, com o Google.
 
+As telas de entrar e criar conta mostram primeiro as opções (Google, e-mail e visitante). O formulário de e-mail só
+abre ao clicar em "Continuar com e-mail", e o método usado da última vez ganha a etiqueta **Último usado** (guardada só
+no navegador, em `localStorage`). O rodapé leva à [política de privacidade](../src/main/resources/static/privacidade.html)
+e aos [termos de uso](../src/main/resources/static/termos.html).
+
 Tudo é configurado por **variáveis de ambiente**. Nenhuma senha ou chave fica no código.
 
 | Variável | Para que serve | Obrigatória? |

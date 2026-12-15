@@ -120,3 +120,123 @@ button.botao-google { cursor: pointer; font-family: inherit; }
 .linha-link--centro { justify-content: center; }
 .auth-rodape--sem-margem { margin: 0; }
 .auth-topo .logo { font-weight: 700; }
+
+/* ---------- Entrar e Criar conta: arte no topo, opções primeiro, sem cartão ---------- */
+
+.pagina-entrada { background: var(--fundo); }
+
+.auth-arte {
+    position: relative;
+    height: 38vh;
+    min-height: 200px;
+    max-height: 380px;
+    background: #1e1b4b url("../img/paisagem.svg") center 75% / cover no-repeat;
+}
+/* Degradê que funde a arte com o fundo da página (claro ou escuro). */
+.auth-arte::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 45%;
+    background: linear-gradient(to bottom, transparent, var(--fundo));
+    pointer-events: none;
+}
+.auth-arte .botao-tema {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 1;
+    background: rgba(255, 255, 255, .16);
+    border-color: rgba(255, 255, 255, .35);
+    color: #fff;
+    backdrop-filter: blur(6px);
+}
+.auth-arte .botao-tema:hover { background: rgba(255, 255, 255, .28); }
+
+.auth-coluna {
+    flex: 1;
+    width: 100%;
+    max-width: 380px;
+    margin: -40px auto 0;
+    padding: 0 20px 24px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+}
+.auth-coluna [hidden] { display: none !important; }
+.auth-coluna .logo { padding: 0; font-size: 1.6rem; font-weight: 800; text-align: center; letter-spacing: -.01em; }
+.auth-coluna h1 { margin: 6px 0 24px; font-size: 1rem; font-weight: 500; color: var(--texto-suave); text-align: center; }
+
+.opcoes { display: flex; flex-direction: column; gap: 10px; }
+
+.botao-opcao {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 48px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+    font-weight: 600;
+    font-size: .95rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+}
+.botao-opcao:hover { background: var(--linha-hover); }
+.botao-opcao:active { transform: scale(.99); }
+.botao-opcao:disabled { opacity: .65; cursor: progress; }
+.botao-opcao svg { width: 20px; height: 20px; flex: none; }
+.botao-opcao--principal { background: var(--primaria); border-color: var(--primaria); color: #fff; }
+.botao-opcao--principal:hover { background: var(--primaria-escura); }
+
+.etiqueta-ultimo {
+    position: absolute;
+    top: -9px;
+    right: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--receita-botao);
+    color: #fff;
+    font-size: .68rem;
+    font-weight: 700;
+    line-height: 1.4;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+}
+
+.auth-coluna .visitante-nota { margin: 0; }
+
+.voltar-opcoes { align-self: flex-start; font-size: .9rem; margin-bottom: -4px; }
+
+.auth-coluna .resultado h1 { font-size: 1.4rem; font-weight: 700; color: var(--texto); margin-bottom: 8px; }
+
+.auth-legal {
+    padding: 16px 20px 22px;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--texto-suave);
+}
+.auth-legal nav { display: flex; justify-content: center; gap: 8px; }
+.auth-legal a { color: var(--texto-suave); text-decoration: none; font-weight: 600; }
+.auth-legal a:hover { color: var(--texto); text-decoration: underline; }
+.auth-legal p { margin: 6px 0 0; }
+
+@media (max-width: 480px) {
+    .auth-arte { height: 32vh; }
+}
+
+/* ---------- Páginas de texto (privacidade e termos) ---------- */
+.auth-arte--baixa { height: 22vh; min-height: 140px; }
+.texto-legal { max-width: 680px; margin: -30px auto 0; padding: 0 20px 32px; position: relative; z-index: 1; flex: 1; width: 100%; }
+.texto-legal h1 { font-size: 1.6rem; margin: 0 0 4px; }
+.texto-legal .atualizado { color: var(--texto-suave); font-size: .85rem; margin: 0 0 24px; }
+.texto-legal h2 { font-size: 1.05rem; margin: 26px 0 8px; }
+.texto-legal p, .texto-legal li { line-height: 1.65; color: var(--texto); }
+.texto-legal ul { padding-left: 20px; }
+.texto-legal a { color: var(--primaria-texto); font-weight: 600; }

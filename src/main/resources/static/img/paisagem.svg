@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMax slice">
+  <!-- Arte do topo das telas de entrar e criar conta: pôr do sol nas montanhas, nas cores do FinanceControl. -->
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e1b4b"/>
+      <stop offset=".45" stop-color="#4f46e5"/>
+      <stop offset=".78" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#fdba74"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fef3c7" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#fef3c7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1440" height="600" fill="url(#ceu)"/>
+
+  <g fill="#fff">
+    <circle cx="140" cy="70" r="1.6" opacity=".8"/>
+    <circle cx="310" cy="140" r="1.2" opacity=".6"/>
+    <circle cx="520" cy="50" r="1.4" opacity=".7"/>
+    <circle cx="760" cy="110" r="1" opacity=".5"/>
+    <circle cx="1180" cy="60" r="1.6" opacity=".8"/>
+    <circle cx="1320" cy="150" r="1.2" opacity=".6"/>
+    <circle cx="1000" cy="40" r="1.1" opacity=".6"/>
+    <circle cx="60" cy="190" r="1" opacity=".5"/>
+  </g>
+
+  <circle cx="1010" cy="330" r="170" fill="url(#brilho)"/>
+  <circle cx="1010" cy="330" r="74" fill="#fde68a"/>
+
+  <path fill="#7c6ee6" opacity=".75"
+        d="M0 360 L120 300 L230 340 L380 230 L520 330 L640 280 L780 350 L900 260 L1040 340 L1180 250 L1320 320 L1440 280 L1440 600 L0 600 Z"/>
+  <path fill="#4338ca"
+        d="M0 420 L160 330 L300 400 L460 290 L600 400 L720 350 L860 430 L1010 320 L1150 410 L1290 340 L1440 400 L1440 600 L0 600 Z"/>
+  <path fill="#312e81"
+        d="M0 480 L190 400 L350 470 L520 380 L700 480 L860 420 L1030 490 L1210 400 L1440 470 L1440 600 L0 600 Z"/>
+  <path fill="#1e1b4b"
+        d="M0 540 L240 470 L470 530 L690 460 L930 540 L1160 480 L1440 530 L1440 600 L0 600 Z"/>
+</svg>

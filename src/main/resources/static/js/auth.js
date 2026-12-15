@@ -72,21 +72,63 @@
         });
     }
 
+    /* ---------------- Opções de entrada (Google, e-mail, visitante) ---------------- */
+
+    // Lembra neste navegador qual foi a última forma de entrar, para marcar "Último usado".
+    const CHAVE_ULTIMO_LOGIN = "fc-ultimo-login";
+
+    function lembrarMetodo(metodo) {
+        try {
+            localStorage.setItem(CHAVE_ULTIMO_LOGIN, metodo);
+        } catch (e) {
+            // navegação privada ou armazenamento bloqueado: só não marca
+        }
+    }
+
+    function marcarUltimoUsado() {
+        let metodo = null;
+        try {
+            metodo = localStorage.getItem(CHAVE_ULTIMO_LOGIN);
+        } catch (e) {
+            return;
+        }
+        document.querySelectorAll(".botao-opcao[data-metodo]").forEach((botao) => {
+            const etiqueta = botao.querySelector(".etiqueta-ultimo");
+            if (etiqueta) etiqueta.hidden = botao.dataset.metodo !== metodo;
+        });
+    }
+
     // Mostra "Continuar com o Google" só se o servidor tiver as credenciais configuradas
     // e "Entrar como visitante" só se o acesso de visitante estiver ligado (só existe na tela de login).
-    async function prepararGoogle() {
+    async function prepararOpcoes() {
+        $("botao-google").addEventListener("click", () => lembrarMetodo("google"));
+        marcarUltimoUsado();
         try {
             const cfg = await API.configuracao();
-            if (cfg.google) {
-                $("botao-google").hidden = false;
-                $("divisor").hidden = false;
-            }
-            if (cfg.visitante && $("bloco-visitante")) {
-                $("bloco-visitante").hidden = false;
-            }
+            if (cfg.google) $("botao-google").hidden = false;
+            if (cfg.visitante && $("bloco-visitante")) $("bloco-visitante").hidden = false;
         } catch (e) {
             // sem Google: tudo bem, o login por e-mail continua funcionando
         }
+    }
+
+    // O formulário de e-mail fica recolhido atrás do botão "Continuar com e-mail".
+    function ligarOpcaoEmail(idForm, idPrimeiroCampo) {
+        const opcoes = $("opcoes");
+        const form = $(idForm);
+        const mostrarFormulario = (comFoco) => {
+            opcoes.hidden = true;
+            form.hidden = false;
+            if (comFoco) $(idPrimeiroCampo).focus();
+        };
+        $("botao-email").addEventListener("click", () => mostrarFormulario(true));
+        form.querySelector(".voltar-opcoes").addEventListener("click", () => {
+            limparMensagem();
+            form.hidden = true;
+            opcoes.hidden = false;
+            $("botao-email").focus();
+        });
+        return mostrarFormulario;
     }
 
     // Quem já está logado vai direto para o sistema.
@@ -111,13 +153,17 @@
         if (parametros.get("confirmado")) mostrarMensagem("E-mail confirmado! Agora você já pode entrar.", "sucesso");
 
         irParaSistemaSeLogado();
-        prepararGoogle();
+        prepararOpcoes();
         ligarVerSenha();
+        const abrirFormulario = ligarOpcaoEmail("form-login", "email");
+        // Quem acabou de confirmar o e-mail ou trocar a senha vai entrar com e-mail: já abre o formulário.
+        if (parametros.get("redefinida") || parametros.get("confirmado")) abrirFormulario(true);
 
         $("botao-visitante").addEventListener("click", async () => {
             limparMensagem();
             try {
                 await comBotaoOcupado($("botao-visitante"), "Preparando a sua conta…", () => API.entrarComoVisitante());
+                lembrarMetodo("visitante");
                 window.location.href = "/";
             } catch (e) {
                 mostrarMensagem(e.message);
@@ -137,6 +183,7 @@
 
             try {
                 await comBotaoOcupado($("botao-entrar"), "Entrando…", () => API.entrar({ email, senha }));
+                lembrarMetodo("email");
                 window.location.href = "/";
             } catch (e) {
                 mostrarMensagem(e.message);
@@ -161,9 +208,10 @@
 
     function paginaCadastro() {
         irParaSistemaSeLogado();
-        prepararGoogle();
+        prepararOpcoes();
         ligarVerSenha();
         ligarChecklistDeSenha("senha");
+        ligarOpcaoEmail("form-cadastro", "nome");
         let emailCadastrado = "";
 
         $("form-cadastro").addEventListener("submit", async (evento) => {
@@ -185,7 +233,7 @@
                 const resposta = await comBotaoOcupado($("botao-cadastrar"), "Criando conta…", () => API.cadastrar({ nome, email, senha }));
                 emailCadastrado = email;
                 $("form-cadastro").hidden = true;
-                $("bloco-google").hidden = true;
+                $("opcoes").hidden = true;
                 $("titulo-pagina").hidden = true;
                 $("sucesso-texto").textContent = resposta.mensagem;
                 $("sucesso-cadastro").hidden = false;
