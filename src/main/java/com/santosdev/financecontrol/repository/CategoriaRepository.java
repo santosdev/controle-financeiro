@@ -19,7 +19,13 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
 
     Optional<Categoria> findByIdAndUsuarioId(Long id, Long usuarioId);
 
-    boolean existsByUsuarioIdAndNomeIgnoreCaseAndTipo(Long usuarioId, String nome, TipoTransacao tipo);
+    /** Nome repetido entre as categorias principais do mesmo tipo. */
+    boolean existsByUsuarioIdAndNomeIgnoreCaseAndTipoAndCategoriaPaiIsNull(Long usuarioId, String nome, TipoTransacao tipo);
+
+    /** Nome repetido entre as subcategorias da mesma categoria-mae. */
+    boolean existsByUsuarioIdAndNomeIgnoreCaseAndCategoriaPaiId(Long usuarioId, String nome, Long categoriaPaiId);
+
+    boolean existsByCategoriaPaiId(Long categoriaPaiId);
 
     /** Usado ao excluir a conta, depois de apagar as movimentacoes do usuario. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

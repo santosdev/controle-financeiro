@@ -120,9 +120,17 @@
                             <h3 id="titulo-categorias">Despesas por categoria</h3>
                             <p class="cartao-grafico__sub" id="sub-categorias"></p>
                         </div>
-                        <div class="alternador" role="group" aria-label="Tipo de categoria">
-                            <button type="button" id="alt-despesa" class="alternador__botao ativo" aria-pressed="true">Despesas</button>
-                            <button type="button" id="alt-receita" class="alternador__botao" aria-pressed="false">Receitas</button>
+                        <div class="cartao-grafico__controles">
+                            <div class="alternador" role="group" aria-label="Tipo de categoria">
+                                <button type="button" id="alt-despesa" class="alternador__botao ativo" aria-pressed="true">Despesas</button>
+                                <button type="button" id="alt-receita" class="alternador__botao" aria-pressed="false">Receitas</button>
+                            </div>
+                            <div class="alternador" role="group" aria-label="Subcategorias">
+                                <button type="button" id="alt-agrupado" class="alternador__botao ativo" aria-pressed="true"
+                                        title="Soma as subcategorias no total da categoria pai">Agrupado</button>
+                                <button type="button" id="alt-detalhado" class="alternador__botao" aria-pressed="false"
+                                        title="Mostra cada subcategoria separada">Detalhado</button>
+                            </div>
                         </div>
                     </header>
                     <div id="grafico-categorias"></div>
@@ -341,6 +349,10 @@
                 <option value="DESPESA">Despesa</option>
             </select>
         </label>
+        <label>Categoria pai (opcional)
+            <select id="categoria-pai"></select>
+        </label>
+        <p class="ajuda-campo" id="ajuda-categoria-pai" hidden></p>
 
         <p class="erro-form" id="erro-categoria" hidden></p>
         <div class="modal__acoes">

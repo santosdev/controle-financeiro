@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class CategoriaService {
@@ -48,10 +49,9 @@ public class CategoriaService {
     public CategoriaDTO criar(CategoriaDTO dto) {
         Long usuarioId = usuarioAtual.id();
         String nome = dto.nome().trim();
-        if (categorias.existsByUsuarioIdAndNomeIgnoreCaseAndTipo(usuarioId, nome, dto.tipo())) {
-            throw new RegraDeNegocioException("Já existe uma categoria de " + dto.tipo() + " com esse nome");
-        }
-        Categoria nova = new Categoria(usuarios.getReferenceById(usuarioId), nome, dto.tipo());
+        Categoria pai = resolverPai(dto.categoriaPaiId(), dto.tipo());
+        verificarNomeLivre(usuarioId, nome, dto.tipo(), pai);
+        Categoria nova = new Categoria(usuarios.getReferenceById(usuarioId), nome, dto.tipo(), pai);
         return CategoriaDTO.de(categorias.save(nova));
     }
 
@@ -60,25 +60,73 @@ public class CategoriaService {
         Long usuarioId = usuarioAtual.id();
         Categoria categoria = obter(id);
         String nome = dto.nome().trim();
-        boolean mudou = !categoria.getNome().equalsIgnoreCase(nome) || categoria.getTipo() != dto.tipo();
-        if (mudou && categorias.existsByUsuarioIdAndNomeIgnoreCaseAndTipo(usuarioId, nome, dto.tipo())) {
-            throw new RegraDeNegocioException("Já existe uma categoria de " + dto.tipo() + " com esse nome");
+        if (id.equals(dto.categoriaPaiId())) {
+            throw new RegraDeNegocioException("Uma categoria não pode ser subcategoria dela mesma");
         }
-        if (categoria.getTipo() != dto.tipo() && transacoes.existsByCategoriaIdAndUsuarioId(id, usuarioId)) {
+        Categoria pai = resolverPai(dto.categoriaPaiId(), dto.tipo());
+        boolean temSubcategorias = categorias.existsByCategoriaPaiId(id);
+        if (pai != null && temSubcategorias) {
+            throw new RegraDeNegocioException("Esta categoria tem subcategorias e não pode virar subcategoria");
+        }
+
+        boolean mudouTipo = categoria.getTipo() != dto.tipo();
+        boolean mudou = !categoria.getNome().equalsIgnoreCase(nome) || mudouTipo || !mesmoPai(categoria.getCategoriaPai(), pai);
+        if (mudou) {
+            verificarNomeLivre(usuarioId, nome, dto.tipo(), pai);
+        }
+        if (mudouTipo && temSubcategorias) {
+            throw new RegraDeNegocioException("Não é possível mudar o tipo de uma categoria que tem subcategorias");
+        }
+        if (mudouTipo && transacoes.existsByCategoriaIdAndUsuarioId(id, usuarioId)) {
             throw new RegraDeNegocioException("Não é possível mudar o tipo de uma categoria que já tem movimentações");
         }
         categoria.setNome(nome);
         categoria.setTipo(dto.tipo());
+        categoria.setCategoriaPai(pai);
         return CategoriaDTO.de(categoria);
     }
 
     @Transactional
     public void excluir(Long id) {
         Categoria categoria = obter(id);
+        if (categorias.existsByCategoriaPaiId(id)) {
+            throw new RegraDeNegocioException("Esta categoria tem subcategorias. Mova ou exclua as subcategorias antes de excluí-la");
+        }
         if (transacoes.existsByCategoriaIdAndUsuarioId(id, usuarioAtual.id())) {
             throw new RegraDeNegocioException("Não é possível excluir uma categoria que possui movimentações");
         }
         categorias.delete(categoria);
+    }
+
+    // Subcategoria: a mae precisa ser do usuario, ser principal (um nivel so) e ter o mesmo tipo.
+    private Categoria resolverPai(Long paiId, TipoTransacao tipo) {
+        if (paiId == null) {
+            return null;
+        }
+        Categoria pai = obter(paiId);
+        if (pai.isSubcategoria()) {
+            throw new RegraDeNegocioException("Uma subcategoria não pode ter subcategorias");
+        }
+        if (pai.getTipo() != tipo) {
+            throw new RegraDeNegocioException("A subcategoria deve ser do mesmo tipo da categoria-mãe");
+        }
+        return pai;
+    }
+
+    private void verificarNomeLivre(Long usuarioId, String nome, TipoTransacao tipo, Categoria pai) {
+        if (pai == null) {
+            if (categorias.existsByUsuarioIdAndNomeIgnoreCaseAndTipoAndCategoriaPaiIsNull(usuarioId, nome, tipo)) {
+                throw new RegraDeNegocioException("Já existe uma categoria de " + tipo + " com esse nome");
+            }
+        } else if (categorias.existsByUsuarioIdAndNomeIgnoreCaseAndCategoriaPaiId(usuarioId, nome, pai.getId())) {
+            throw new RegraDeNegocioException("Já existe uma subcategoria com esse nome em " + pai.getNome());
+        }
+    }
+
+    private static boolean mesmoPai(Categoria atual, Categoria novo) {
+        Long a = atual == null ? null : atual.getId();
+        Long b = novo == null ? null : novo.getId();
+        return Objects.equals(a, b);
     }
 
     // Categoria de outro usuario e tratada como inexistente (404), sem revelar que o ID existe.

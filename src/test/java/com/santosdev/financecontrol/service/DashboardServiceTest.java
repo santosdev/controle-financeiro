@@ -45,12 +45,68 @@ class DashboardServiceTest {
         return new BigDecimal(valor);
     }
 
+    // Linhas no formato de TransacaoRepository.totaisPorCategoria: [id, nome, id da pai, nome da pai, total].
+    private static Object[] principal(Long id, String nome, String total) {
+        return new Object[]{id, nome, null, null, v(total)};
+    }
+
+    private static Object[] sub(Long id, String nome, Long paiId, String paiNome, String total) {
+        return new Object[]{id, nome, paiId, paiNome, v(total)};
+    }
+
+    @Test
+    void agrupadoSomaAsSubcategoriasNaCategoriaPai() {
+        when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.RECEITA, null, null)).thenReturn(List.of());
+        when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.DESPESA, null, null)).thenReturn(List.<Object[]>of(
+                principal(3L, "Moradia", "1200.00"),
+                sub(10L, "Mercado", 1L, "Alimentação", "700.00"),
+                sub(11L, "Restaurante", 1L, "Alimentação", "400.00"),
+                principal(1L, "Alimentação", "250.00")));
+        when(transacoes.totaisPorMes(USUARIO_ID, null, null)).thenReturn(List.of());
+
+        DashboardResponse resumo = service.resumo(null, null);
+
+        // 700 + 400 + 250 lançados direto na pai = 1350, que passa Moradia
+        assertThat(resumo.despesasPorCategoria()).extracting("categoria").containsExactly("Alimentação", "Moradia");
+        assertThat(resumo.despesasPorCategoria().get(0).categoriaId()).isEqualTo(1L);
+        assertThat(resumo.despesasPorCategoria().get(0).total()).isEqualByComparingTo("1350.00");
+        assertThat(resumo.totalDespesas()).isEqualByComparingTo("2550.00");
+    }
+
+    @Test
+    void detalhadoMostraCadaSubcategoriaComONomeDaPai() {
+        when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.RECEITA, null, null)).thenReturn(List.of());
+        when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.DESPESA, null, null)).thenReturn(List.<Object[]>of(
+                principal(3L, "Moradia", "1200.00"),
+                sub(10L, "Mercado", 1L, "Alimentação", "700.00"),
+                principal(1L, "Alimentação", "250.00")));
+        when(transacoes.totaisPorMes(USUARIO_ID, null, null)).thenReturn(List.of());
+
+        DashboardResponse resumo = service.resumo(null, null);
+
+        assertThat(resumo.despesasDetalhadas()).extracting("categoria")
+                .containsExactly("Moradia", "Alimentação › Mercado", "Alimentação");
+        assertThat(resumo.despesasDetalhadas()).extracting("categoriaId").containsExactly(3L, 10L, 1L);
+    }
+
+    @Test
+    void semSubcategoriasAgrupadoEDetalhadoSaoIguais() {
+        when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.RECEITA, null, null))
+                .thenReturn(List.<Object[]>of(principal(1L, "Salário", "3000.00"), principal(2L, "Freelance", "500.50")));
+        when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.DESPESA, null, null)).thenReturn(List.of());
+        when(transacoes.totaisPorMes(USUARIO_ID, null, null)).thenReturn(List.of());
+
+        DashboardResponse resumo = service.resumo(null, null);
+
+        assertThat(resumo.receitasDetalhadas()).isEqualTo(resumo.receitasPorCategoria());
+    }
+
     @Test
     void somaReceitasEDespesasECalculaOSaldo() {
         when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.RECEITA, null, null))
-                .thenReturn(List.<Object[]>of(new Object[]{1L, "Salário", v("3000.00")}, new Object[]{2L, "Freelance", v("500.50")}));
+                .thenReturn(List.<Object[]>of(principal(1L, "Salário", "3000.00"), principal(2L, "Freelance", "500.50")));
         when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.DESPESA, null, null))
-                .thenReturn(List.<Object[]>of(new Object[]{3L, "Moradia", v("1200.00")}));
+                .thenReturn(List.<Object[]>of(principal(3L, "Moradia", "1200.00")));
         when(transacoes.totaisPorMes(USUARIO_ID, null, null)).thenReturn(List.of());
 
         DashboardResponse resumo = service.resumo(null, null);
@@ -78,7 +134,7 @@ class DashboardServiceTest {
     void saldoPodeSerNegativo() {
         when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.RECEITA, null, null)).thenReturn(List.of());
         when(transacoes.totaisPorCategoria(USUARIO_ID, TipoTransacao.DESPESA, null, null))
-                .thenReturn(List.<Object[]>of(new Object[]{3L, "Moradia", v("100.00")}));
+                .thenReturn(List.<Object[]>of(principal(3L, "Moradia", "100.00")));
         when(transacoes.totaisPorMes(USUARIO_ID, null, null)).thenReturn(List.of());
 
         assertThat(service.resumo(null, null).saldo()).isEqualByComparingTo("-100.00");

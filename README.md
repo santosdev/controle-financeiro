@@ -15,8 +15,9 @@ Há também um vídeo de demonstração em [docs/FinanceControl.mp4](docs/Financ
 
 - Receitas e despesas com descrição, valor, data e categoria.
 - Categorias por usuário. Toda conta nova começa com 11 categorias, que podem ser editadas ou apagadas.
+- Subcategorias (um nível, ex.: Alimentação › Mercado). A lista de categorias pode recolher e expandir cada grupo, e o lançamento pode ir na categoria principal ou numa subcategoria.
 - Filtros por período, categoria e tipo.
-- Dashboard com saldo, totais, evolução mensal e divisão por categoria. Os gráficos são desenhados sem biblioteca externa.
+- Dashboard com saldo, totais, evolução mensal e divisão por categoria, agrupada (subcategorias somadas na principal) ou detalhada. Os gráficos são desenhados sem biblioteca externa.
 - Tema claro e escuro, e layout adaptado para celular.
 
 ### Conta
@@ -86,8 +87,8 @@ As rotas de `/api/auth` são públicas. As demais rotas de `/api` exigem login.
 | `GET /api/auth/sessao` | Usuário logado |
 | `POST /api/auth/esqueci-senha` e `/redefinir-senha` | Recuperação de senha |
 | `GET/POST/PUT/DELETE /api/transacoes` | Receitas e despesas, com filtros `inicio`, `fim`, `categoriaId` e `tipo` |
-| `GET/POST/PUT/DELETE /api/categorias` | Categorias |
-| `GET /api/dashboard` | Totais, saldo, evolução mensal e totais por categoria |
+| `GET/POST/PUT/DELETE /api/categorias` | Categorias e subcategorias (campo `categoriaPaiId`) |
+| `GET /api/dashboard` | Totais, saldo, evolução mensal e totais por categoria (agrupados e detalhados) |
 | `GET/PUT /api/perfil` | Nome e apelido |
 | `GET/PUT/DELETE /api/perfil/foto` | Foto de perfil |
 | `PUT /api/perfil/senha` | Troca de senha (pede a senha atual) |
@@ -124,6 +125,17 @@ Você vai precisar de JDK 21 e de um PostgreSQL 14 ou mais novo rodando. O Maven
 
 Se nenhum serviço de e-mail estiver configurado, o link de confirmação de cadastro sai no terminal, e não por e-mail.
 
+### Perfil `local` (testar antes do deploy)
+
+Para testar mudanças no seu PC sem risco de tocar no banco de produção, use o perfil `local`:
+
+```bash
+createdb financecontrol_dev
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+Esse perfil sempre usa o banco `financecontrol_dev` em `localhost` (a `DB_URL` é ignorada) e desliga o envio de e-mails (Resend e SMTP) e o login com Google, mesmo que essas variáveis estejam definidas no seu PC. O link de confirmação do cadastro aparece no terminal. A senha do banco vem de `DB_PASSWORD` (padrão `postgres`) e a porta de `DB_PORT` (padrão `5432`).
+
 ### Variáveis de ambiente
 
 Só a `DB_PASSWORD` é obrigatória.
@@ -146,7 +158,7 @@ A configuração do Gmail e do Google está em [docs/LOGIN.md](docs/LOGIN.md). A
 
 ## Testes
 
-São 140 testes unitários, que rodam sem banco e sem servidor de e-mail:
+São 153 testes unitários, que rodam sem banco e sem servidor de e-mail:
 
 ```bash
 ./mvnw test "-Dtest=!FinanceControlApplicationTests"
@@ -161,8 +173,9 @@ O `FinanceControlApplicationTests` sobe a aplicação inteira e precisa de um Po
 | Senha | redefinição, token de uso único, resposta igual exista o e-mail ou não |
 | Google | criação de conta, conta já existente, nome ausente |
 | Visitante | conta sem senha, uma conta por pessoa, limites, limpeza após 24 horas, exclusão confirmada com EXCLUIR |
+| Categorias | subcategoria do mesmo tipo da principal, só um nível, principal de outro usuário, nome repetido, exclusão de principal com subcategorias |
 | Movimentações | categoria de outro tipo ou de outro usuário, acesso a dados alheios, filtros |
-| Dashboard | totais, saldo negativo, meses sem movimento, limite de 24 meses |
+| Dashboard | totais, saldo negativo, meses sem movimento, limite de 24 meses, modo agrupado e detalhado |
 | Perfil e foto | apelido, troca e bloqueio de senha, ordem da exclusão de conta, validação e recorte da imagem |
 | E-mail | chamada à API do Resend e prioridade sobre o SMTP |
 | Formulários | e-mail, senha, valor, casas decimais e tamanho dos campos |
