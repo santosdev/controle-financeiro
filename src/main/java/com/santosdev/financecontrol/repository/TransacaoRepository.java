@@ -21,17 +21,18 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
     @Query("DELETE FROM Transacao t WHERE t.usuario.id = :usuarioId")
     void apagarDoUsuario(@Param("usuarioId") Long usuarioId);
 
-    @Query("SELECT t FROM Transacao t JOIN FETCH t.categoria WHERE t.id = :id AND t.usuario.id = :usuarioId")
+    @Query("SELECT t FROM Transacao t JOIN FETCH t.categoria c LEFT JOIN FETCH c.categoriaPai WHERE t.id = :id AND t.usuario.id = :usuarioId")
     Optional<Transacao> buscarDoUsuario(@Param("id") Long id, @Param("usuarioId") Long usuarioId);
 
     // Parametros nulos sao ignorados, entao todos os filtros sao opcionais.
     // O CAST informa o tipo ao PostgreSQL, que nao deduz o tipo de um parametro usado so em "IS NULL".
+    // Filtrar por uma categoria principal traz tambem as movimentacoes das subcategorias dela.
     @Query("""
-            SELECT t FROM Transacao t JOIN FETCH t.categoria c
+            SELECT t FROM Transacao t JOIN FETCH t.categoria c LEFT JOIN FETCH c.categoriaPai p
             WHERE t.usuario.id = :usuarioId
               AND (CAST(:inicio AS LocalDate) IS NULL OR t.data >= :inicio)
               AND (CAST(:fim AS LocalDate) IS NULL OR t.data <= :fim)
-              AND (CAST(:categoriaId AS Long) IS NULL OR c.id = :categoriaId)
+              AND (CAST(:categoriaId AS Long) IS NULL OR c.id = :categoriaId OR p.id = :categoriaId)
               AND (:tipo IS NULL OR t.tipo = :tipo)
             ORDER BY t.data DESC, t.id DESC
             """)
@@ -41,15 +42,16 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
                             @Param("categoriaId") Long categoriaId,
                             @Param("tipo") TipoTransacao tipo);
 
-    // Dashboard: cada linha e [id da categoria, nome da categoria, soma dos valores], da maior para a menor.
+    // Dashboard: cada linha e [id da categoria, nome, id da categoria pai, nome da pai, soma dos valores].
+    // A pai vem nula nas categorias principais. O agrupamento por categoria pai e feito no DashboardService.
     @Query("""
-            SELECT c.id, c.nome, SUM(t.valor)
-            FROM Transacao t JOIN t.categoria c
+            SELECT c.id, c.nome, p.id, p.nome, SUM(t.valor)
+            FROM Transacao t JOIN t.categoria c LEFT JOIN c.categoriaPai p
             WHERE t.usuario.id = :usuarioId
               AND t.tipo = :tipo
               AND (CAST(:inicio AS LocalDate) IS NULL OR t.data >= :inicio)
               AND (CAST(:fim AS LocalDate) IS NULL OR t.data <= :fim)
-            GROUP BY c.id, c.nome
+            GROUP BY c.id, c.nome, p.id, p.nome
             ORDER BY SUM(t.valor) DESC, c.nome ASC
             """)
     List<Object[]> totaisPorCategoria(@Param("usuarioId") Long usuarioId,

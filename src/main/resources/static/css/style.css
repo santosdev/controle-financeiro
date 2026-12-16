@@ -353,6 +353,22 @@ input:focus, select:focus { outline: 2px solid var(--primaria); outline-offset: 
 .selo--receita { background: var(--receita-fundo); color: var(--receita); }
 .selo--despesa { background: var(--despesa-fundo); color: var(--despesa); }
 
+/* ---------- Subcategorias na tabela de categorias ---------- */
+.nome-categoria { display: flex; align-items: center; gap: 6px; }
+.recolher {
+    font: inherit; width: 24px; height: 24px; flex: none; padding: 0;
+    border: none; border-radius: 6px; background: transparent; color: var(--texto-suave); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.recolher:hover { background: var(--neutro); color: var(--texto); }
+.recolher::before { content: "▾"; font-size: .9rem; transition: transform .15s; }
+.recolher[aria-expanded="false"]::before { transform: rotate(-90deg); }
+.recolher--vazio { visibility: hidden; }
+.contagem-sub { font-size: .75rem; color: var(--texto-suave); font-weight: 400; }
+.linha-sub td:first-child { padding-left: 46px; }
+.linha-sub .nome-categoria::before { content: "↳"; color: var(--texto-suave); }
+.linha-sub[hidden] { display: none; }
+
 .vazio { text-align: center; color: var(--texto-suave); padding: 30px 10px; margin: 0; }
 .vazio[hidden] { display: none; }
 
@@ -369,6 +385,8 @@ input:focus, select:focus { outline: 2px solid var(--primaria); outline-offset: 
 .modal__acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .erro-form { margin: 0; padding: 10px 12px; background: var(--despesa-fundo); color: var(--despesa); border-radius: 8px; font-size: .85rem; }
 .erro-form[hidden] { display: none; }
+.ajuda-campo { margin: -6px 0 0; font-size: .8rem; color: var(--texto-suave); }
+.ajuda-campo[hidden] { display: none; }
 
 /* ---------- Aviso (toast) ---------- */
 .aviso {
@@ -438,6 +456,7 @@ input:focus, select:focus { outline: 2px solid var(--primaria); outline-offset: 
 .legenda { list-style: none; display: flex; gap: 16px; margin: 0; padding: 0; font-size: .85rem; color: var(--texto-suave); }
 .legenda li { display: flex; align-items: center; }
 
+.cartao-grafico__controles { display: flex; flex-wrap: wrap; gap: 8px; }
 .alternador { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
 .alternador__botao { font: inherit; font-size: .85rem; font-weight: 600; padding: 6px 12px; border: none; background: transparent; color: var(--texto-suave); cursor: pointer; }
 .alternador__botao:hover { background: var(--linha-hover); }

@@ -10,6 +10,7 @@ const Dashboard = (() => {
 
     let dados = null;
     let tipoCategorias = "DESPESA";
+    let detalhado = false; // false = subcategorias somadas na categoria pai; true = cada subcategoria separada
     let numeroRequisicao = 0;
 
     /* ---------------- Datas e período ---------------- */
@@ -192,9 +193,13 @@ const Dashboard = (() => {
         return principais;
     }
 
+    // O mesmo modo (agrupado ou detalhado) vale para o gráfico e para a tabela.
+    const despesasNoModo = () => (detalhado ? dados.despesasDetalhadas : dados.despesasPorCategoria);
+    const receitasNoModo = () => (detalhado ? dados.receitasDetalhadas : dados.receitasPorCategoria);
+
     function renderizarCategorias() {
         const despesa = tipoCategorias === "DESPESA";
-        const lista = despesa ? dados.despesasPorCategoria : dados.receitasPorCategoria;
+        const lista = despesa ? despesasNoModo() : receitasNoModo();
         const totalTipo = despesa ? dados.totalDespesas : dados.totalReceitas;
         const serie = despesa ? "despesa" : "receita";
 
@@ -264,11 +269,12 @@ const Dashboard = (() => {
         }
 
         const porCategoria = [
-            ...dados.despesasPorCategoria.map((c) => ["Despesa", c.categoria, c.total, dados.totalDespesas]),
-            ...dados.receitasPorCategoria.map((c) => ["Receita", c.categoria, c.total, dados.totalReceitas])
+            ...despesasNoModo().map((c) => ["Despesa", c.categoria, c.total, dados.totalDespesas]),
+            ...receitasNoModo().map((c) => ["Receita", c.categoria, c.total, dados.totalReceitas])
         ];
         if (porCategoria.length) {
-            area.appendChild(tabela("Totais por categoria", ["Tipo", "Categoria", "Total", "% do tipo"],
+            const titulo = detalhado ? "Totais por categoria (detalhado)" : "Totais por categoria (subcategorias somadas na pai)";
+            area.appendChild(tabela(titulo, ["Tipo", "Categoria", "Total", "% do tipo"],
                 porCategoria.map(([tipo, nome, total, base]) => [
                     tipo, nome, moeda.format(total),
                     ((total / base) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%"
@@ -314,6 +320,18 @@ const Dashboard = (() => {
         if (dados) renderizarCategorias();
     }
 
+    function trocarModo(paraDetalhado) {
+        detalhado = paraDetalhado;
+        $("alt-agrupado").classList.toggle("ativo", !detalhado);
+        $("alt-agrupado").setAttribute("aria-pressed", String(!detalhado));
+        $("alt-detalhado").classList.toggle("ativo", detalhado);
+        $("alt-detalhado").setAttribute("aria-pressed", String(detalhado));
+        if (dados) {
+            renderizarCategorias();
+            renderizarTabelas();
+        }
+    }
+
     function iniciar() {
         $("form-dashboard").addEventListener("submit", (e) => e.preventDefault());
         $("dash-periodo").addEventListener("change", () => {
@@ -325,6 +343,8 @@ const Dashboard = (() => {
         $("dash-fim").addEventListener("change", carregar);
         $("alt-despesa").addEventListener("click", () => trocarTipo("DESPESA"));
         $("alt-receita").addEventListener("click", () => trocarTipo("RECEITA"));
+        $("alt-agrupado").addEventListener("click", () => trocarModo(false));
+        $("alt-detalhado").addEventListener("click", () => trocarModo(true));
         return carregar();
     }
 

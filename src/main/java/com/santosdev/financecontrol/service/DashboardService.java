@@ -14,7 +14,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 
 @Service
@@ -22,6 +26,9 @@ public class DashboardService {
 
     /** Limite de meses devolvidos na evolucao mensal (os mais recentes), para o grafico continuar legivel. */
     private static final int MAXIMO_MESES = 24;
+
+    /** Separador entre categoria pai e subcategoria no modo detalhado. */
+    static final String SEPARADOR = " › ";
 
     private final TransacaoRepository transacoes;
     private final UsuarioAtual usuarioAtual;
@@ -37,18 +44,47 @@ public class DashboardService {
             throw new RegraDeNegocioException("A data inicial não pode ser depois da data final");
         }
 
-        List<CategoriaTotal> receitas = porCategoria(TipoTransacao.RECEITA, inicio, fim);
-        List<CategoriaTotal> despesas = porCategoria(TipoTransacao.DESPESA, inicio, fim);
+        List<Object[]> linhasReceitas = transacoes.totaisPorCategoria(usuarioAtual.id(), TipoTransacao.RECEITA, inicio, fim);
+        List<Object[]> linhasDespesas = transacoes.totaisPorCategoria(usuarioAtual.id(), TipoTransacao.DESPESA, inicio, fim);
+        List<CategoriaTotal> receitas = agrupado(linhasReceitas);
+        List<CategoriaTotal> despesas = agrupado(linhasDespesas);
         BigDecimal totalReceitas = soma(receitas);
         BigDecimal totalDespesas = soma(despesas);
 
         return new DashboardResponse(totalReceitas, totalDespesas, totalReceitas.subtract(totalDespesas),
-                receitas, despesas, evolucaoMensal(inicio, fim));
+                receitas, despesas, detalhado(linhasReceitas), detalhado(linhasDespesas),
+                evolucaoMensal(inicio, fim));
     }
 
-    private List<CategoriaTotal> porCategoria(TipoTransacao tipo, LocalDate inicio, LocalDate fim) {
-        return transacoes.totaisPorCategoria(usuarioAtual.id(), tipo, inicio, fim).stream()
-                .map(l -> new CategoriaTotal((Long) l[0], (String) l[1], (BigDecimal) l[2]))
+    // Cada linha da consulta: [id da categoria, nome, id da pai (ou nulo), nome da pai (ou nulo), total].
+
+    /** Soma as subcategorias no total da categoria pai. */
+    private List<CategoriaTotal> agrupado(List<Object[]> linhas) {
+        Map<Long, CategoriaTotal> porPrincipal = new LinkedHashMap<>();
+        for (Object[] l : linhas) {
+            boolean subcategoria = l[2] != null;
+            Long id = (Long) (subcategoria ? l[2] : l[0]);
+            String nome = (String) (subcategoria ? l[3] : l[1]);
+            BigDecimal total = (BigDecimal) l[4];
+            porPrincipal.merge(id, new CategoriaTotal(id, nome, total),
+                    (a, b) -> new CategoriaTotal(a.categoriaId(), a.categoria(), a.total().add(b.total())));
+        }
+        return ordenar(porPrincipal.values());
+    }
+
+    /** Cada categoria separada; subcategorias aparecem como "Pai › Filha". */
+    private List<CategoriaTotal> detalhado(List<Object[]> linhas) {
+        return ordenar(linhas.stream()
+                .map(l -> new CategoriaTotal((Long) l[0],
+                        l[2] == null ? (String) l[1] : l[3] + SEPARADOR + l[1],
+                        (BigDecimal) l[4]))
+                .toList());
+    }
+
+    private static List<CategoriaTotal> ordenar(Collection<CategoriaTotal> lista) {
+        return lista.stream()
+                .sorted(Comparator.comparing(CategoriaTotal::total).reversed()
+                        .thenComparing(CategoriaTotal::categoria, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 

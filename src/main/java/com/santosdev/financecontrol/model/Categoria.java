@@ -21,6 +21,11 @@ public class Categoria {
     @JoinColumn(name = "usuario_id", updatable = false)
     private Usuario usuario;
 
+    /** Categoria-mae. Nulo quando esta e uma categoria principal. So existe um nivel de subcategoria. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "categoria_pai_id")
+    private Categoria categoriaPai;
+
     public Categoria() {
     }
 
@@ -30,7 +35,15 @@ public class Categoria {
         this.tipo = tipo;
     }
 
+    public Categoria(Usuario usuario, String nome, TipoTransacao tipo, Categoria categoriaPai) {
+        this(usuario, nome, tipo);
+        this.categoriaPai = categoriaPai;
+    }
+
     public Usuario getUsuario() { return usuario; }
+    public Categoria getCategoriaPai() { return categoriaPai; }
+    public void setCategoriaPai(Categoria categoriaPai) { this.categoriaPai = categoriaPai; }
+    public boolean isSubcategoria() { return categoriaPai != null; }
 
     public Long getId() { return id; }
     public String getNome() { return nome; }

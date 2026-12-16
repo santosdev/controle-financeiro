@@ -80,28 +80,71 @@ document.querySelectorAll("[data-fechar]").forEach((botao) => {
 
 /* ---------------- Categorias ---------------- */
 
+// Grupos de subcategorias recolhidos na tabela (ids das categorias pai). Vale até recarregar a página.
+const gruposRecolhidos = new Set();
+
 async function carregarCategorias() {
     categorias = await API.listarCategorias();
     renderizarCategorias();
     preencherFiltroCategorias();
 }
 
+// A API devolve a lista simples (já em ordem alfabética); a árvore é montada aqui.
+const principais = (tipo) => categorias.filter((c) => c.categoriaPaiId === null && (!tipo || c.tipo === tipo));
+const filhasDe = (id) => categorias.filter((c) => c.categoriaPaiId === id);
+const nomeCompleto = (c) => (c.categoriaPaiNome ? `${c.categoriaPaiNome} › ${c.nome}` : c.nome);
+
 function renderizarCategorias() {
     const corpo = $("lista-categorias");
     corpo.replaceChildren();
     $("vazio-categorias").hidden = categorias.length > 0;
 
-    categorias.forEach((c) => {
-        const botoes = el("div", { classe: "acoes-linha" }, [
-            botaoMini("Editar", "botao--neutro", () => abrirModalCategoria(c)),
-            botaoMini("Excluir", "botao--despesa", () => excluirCategoria(c))
-        ]);
-        corpo.appendChild(el("tr", {}, [
-            el("td", { texto: c.nome }),
-            el("td", {}, [selo(c.tipo)]),
-            el("td", { classe: "direita" }, [botoes])
-        ]));
+    principais().forEach((pai) => {
+        const filhas = filhasDe(pai.id);
+        const recolhido = gruposRecolhidos.has(pai.id);
+        const linhasFilhas = filhas.map((f) => linhaCategoria(f, [el("span", { texto: f.nome })], true));
+        linhasFilhas.forEach((tr) => (tr.hidden = recolhido));
+
+        const recolher = el("button", {
+            classe: "recolher" + (filhas.length ? "" : " recolher--vazio"), type: "button",
+            "aria-expanded": String(!recolhido),
+            "aria-label": (recolhido ? "Expandir " : "Recolher ") + pai.nome
+        });
+        if (filhas.length) {
+            recolher.addEventListener("click", () => {
+                const abrir = gruposRecolhidos.has(pai.id);
+                if (abrir) gruposRecolhidos.delete(pai.id); else gruposRecolhidos.add(pai.id);
+                recolher.setAttribute("aria-expanded", String(abrir));
+                recolher.setAttribute("aria-label", (abrir ? "Recolher " : "Expandir ") + pai.nome);
+                linhasFilhas.forEach((tr) => (tr.hidden = !abrir));
+            });
+        } else {
+            recolher.tabIndex = -1;
+            recolher.setAttribute("aria-hidden", "true");
+        }
+
+        const nome = [recolher, el("span", { texto: pai.nome })];
+        if (filhas.length) {
+            nome.push(el("span", { classe: "contagem-sub", texto: filhas.length === 1 ? "1 subcategoria" : filhas.length + " subcategorias" }));
+        }
+        corpo.appendChild(linhaCategoria(pai, nome, false));
+        linhasFilhas.forEach((tr) => corpo.appendChild(tr));
     });
+}
+
+function linhaCategoria(c, conteudoNome, subcategoria) {
+    const botoes = [
+        botaoMini("Editar", "botao--neutro", () => abrirModalCategoria(c)),
+        botaoMini("Excluir", "botao--despesa", () => excluirCategoria(c))
+    ];
+    if (!subcategoria) {
+        botoes.unshift(botaoMini("+ Sub", "botao--neutro", () => abrirModalCategoria(null, c)));
+    }
+    return el("tr", { classe: subcategoria ? "linha-sub" : "" }, [
+        el("td", {}, [el("div", { classe: "nome-categoria" }, conteudoNome)]),
+        el("td", {}, [selo(c.tipo)]),
+        el("td", { classe: "direita" }, [el("div", { classe: "acoes-linha" }, botoes)])
+    ]);
 }
 
 function botaoMini(texto, classeExtra, aoClicar) {
@@ -110,32 +153,84 @@ function botaoMini(texto, classeExtra, aoClicar) {
     return b;
 }
 
+// Preenche um <select> com as categorias em árvore: categoria sem filhas vira uma opção simples;
+// categoria com filhas vira um <optgroup> com o nome da pai, a própria pai como primeira opção
+// (para continuar sendo possível escolher a categoria principal) e as subcategorias dentro.
+function adicionarOpcoesCategorias(select, listaPrincipais, { rotuloPai, sufixo = () => "" }) {
+    listaPrincipais.forEach((pai) => {
+        const filhas = filhasDe(pai.id);
+        if (filhas.length === 0) {
+            select.appendChild(el("option", { value: pai.id, texto: pai.nome + sufixo(pai) }));
+            return;
+        }
+        select.appendChild(el("optgroup", { label: pai.nome + sufixo(pai) }, [
+            el("option", { value: pai.id, texto: rotuloPai(pai) }),
+            ...filhas.map((f) => el("option", { value: f.id, texto: f.nome }))
+        ]));
+    });
+}
+
+const rotuloTipo = (c) => ` (${c.tipo === "RECEITA" ? "receita" : "despesa"})`;
+
 function preencherFiltroCategorias() {
     const select = $("filtro-categoria");
     const atual = select.value;
     select.replaceChildren(el("option", { value: "", texto: "Todas" }));
-    categorias.forEach((c) => {
-        select.appendChild(el("option", { value: c.id, texto: `${c.nome} (${c.tipo === "RECEITA" ? "receita" : "despesa"})` }));
-    });
+    // Filtrar pela categoria pai traz também as movimentações das subcategorias.
+    adicionarOpcoesCategorias(select, principais(), { rotuloPai: (p) => `${p.nome} (com subcategorias)`, sufixo: rotuloTipo });
     select.value = atual;
 }
 
-function abrirModalCategoria(categoria) {
+// Só categorias principais do mesmo tipo podem ser pai (um nível de subcategoria).
+function preencherSelectPai(categoria, paiSugerido) {
+    const select = $("categoria-pai");
+    const ajuda = $("ajuda-categoria-pai");
+    const tipo = $("categoria-tipo").value;
+    const anterior = paiSugerido !== undefined ? paiSugerido : select.value;
+
+    select.replaceChildren(el("option", { value: "", texto: "Nenhuma (categoria principal)" }));
+    principais(tipo)
+        .filter((p) => !categoria || p.id !== categoria.id)
+        .forEach((p) => select.appendChild(el("option", { value: p.id, texto: p.nome })));
+    select.value = [...select.options].some((o) => o.value === String(anterior)) ? String(anterior) : "";
+
+    // Quem já tem subcategorias não pode virar subcategoria.
+    const temFilhas = categoria && filhasDe(categoria.id).length > 0;
+    select.disabled = temFilhas;
+    ajuda.hidden = !temFilhas;
+    ajuda.textContent = temFilhas ? "Esta categoria tem subcategorias, então continua como principal." : "";
+}
+
+// categoria: a que será editada (ou null para nova). paiSugerido: categoria pai já escolhida ("+ Sub").
+function abrirModalCategoria(categoria, paiSugerido) {
     $("erro-categoria").hidden = true;
-    $("titulo-categoria").textContent = categoria ? "Editar categoria" : "Nova categoria";
+    $("titulo-categoria").textContent = categoria ? "Editar categoria"
+        : paiSugerido ? `Nova subcategoria de ${paiSugerido.nome}` : "Nova categoria";
     $("categoria-id").value = categoria ? categoria.id : "";
     $("categoria-nome").value = categoria ? categoria.nome : "";
-    $("categoria-tipo").value = categoria ? categoria.tipo : "DESPESA";
+    $("categoria-tipo").value = categoria ? categoria.tipo : paiSugerido ? paiSugerido.tipo : "DESPESA";
+    preencherSelectPai(categoria, categoria ? (categoria.categoriaPaiId ?? "") : paiSugerido ? paiSugerido.id : "");
     $("modal-categoria").showModal();
     $("categoria-nome").focus();
 }
 
 $("nova-categoria").addEventListener("click", () => abrirModalCategoria(null));
 
+// Ao trocar o tipo, a lista de possíveis pais muda (a pai precisa ser do mesmo tipo).
+$("categoria-tipo").addEventListener("change", () => {
+    const id = $("categoria-id").value;
+    preencherSelectPai(id ? categorias.find((c) => String(c.id) === id) : null);
+});
+
 $("form-categoria").addEventListener("submit", async (evento) => {
     evento.preventDefault();
     const id = $("categoria-id").value;
-    const dados = { nome: $("categoria-nome").value, tipo: $("categoria-tipo").value };
+    const pai = $("categoria-pai").value;
+    const dados = {
+        nome: $("categoria-nome").value,
+        tipo: $("categoria-tipo").value,
+        categoriaPaiId: pai === "" ? null : Number(pai)
+    };
     try {
         if (id) {
             await API.atualizarCategoria(id, dados);
@@ -201,7 +296,7 @@ function renderizarTransacoes() {
         corpo.appendChild(el("tr", {}, [
             el("td", { texto: formatarData(t.data) }),
             el("td", { texto: t.descricao }),
-            el("td", { texto: t.categoria.nome }),
+            el("td", { texto: nomeCompleto(t.categoria) }),
             el("td", {}, [selo(t.tipo)]),
             el("td", { classe: "direita valor valor--" + t.tipo.toLowerCase(), texto: sinal + moeda.format(t.valor) }),
             el("td", { classe: "direita" }, [botoes])
@@ -227,11 +322,12 @@ function abrirModalTransacao(tipo, transacao) {
 
     const select = $("transacao-categoria");
     select.replaceChildren();
-    const doTipo = categorias.filter((c) => c.tipo === tipo);
+    const doTipo = principais(tipo);
     if (doTipo.length === 0) {
         select.appendChild(el("option", { value: "", texto: "Cadastre uma categoria de " + rotulo + " primeiro" }));
     }
-    doTipo.forEach((c) => select.appendChild(el("option", { value: c.id, texto: c.nome })));
+    // Dá para lançar direto na categoria principal (primeira opção de cada grupo) ou numa subcategoria.
+    adicionarOpcoesCategorias(select, doTipo, { rotuloPai: (p) => `${p.nome} (geral)` });
     if (transacao) select.value = transacao.categoria.id;
 
     $("modal-transacao").showModal();
