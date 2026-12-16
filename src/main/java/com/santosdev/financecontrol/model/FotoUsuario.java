@@ -19,7 +19,7 @@ public class FotoUsuario {
     private Long usuarioId;
 
     @JdbcTypeCode(SqlTypes.LONGVARBINARY)
-    @Column(nullable = false, columnDefinition = "mediumblob")
+    @Column(nullable = false)
     private byte[] dados;
 
     @Column(nullable = false)
