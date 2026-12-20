@@ -561,3 +561,6 @@ input:focus, select:focus { outline: 2px solid var(--primaria); outline-offset: 
 .botao-instalar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .botao-instalar[hidden] { display: none; }
 body.autenticando .botao-instalar { visibility: hidden; }
+.modal-instalar p { margin: 0; line-height: 1.55; }
+.modal-instalar ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; }
+.modal-instalar__extra { font-size: .85rem; color: var(--texto-suave); }
