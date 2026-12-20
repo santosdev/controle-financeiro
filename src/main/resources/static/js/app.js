@@ -411,6 +411,8 @@ $("botao-sair").addEventListener("click", async () => {
         Perfil.iniciar(usuario);
         document.body.classList.remove("autenticando");
     } catch (e) {
+        // Sem internet (app instalado aberto offline): em vez de deixar a tela em branco, mostra o aviso.
+        if (e.codigo === "SEM_CONEXAO") window.location.replace("/offline.html");
         return;
     }
 
