@@ -16,6 +16,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     long countByProvedor(ProvedorLogin provedor);
 
+    /** Conferida a cada requisicao da API. Vazio se a conta foi excluida. */
+    @Query("SELECT u.versaoSessao FROM Usuario u WHERE u.id = :id")
+    Optional<Integer> versaoDaSessao(@Param("id") Long id);
+
     @Query("SELECT u.id FROM Usuario u WHERE u.provedor = :provedor AND u.criadoEm < :limite")
     List<Long> idsCriadosAntesDe(@Param("provedor") ProvedorLogin provedor, @Param("limite") Instant limite);
 }

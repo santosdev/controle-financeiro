@@ -15,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -42,6 +43,8 @@ class AuthServiceTest {
     private PasswordEncoder encoder;
     @Mock
     private CategoriasPadraoService categoriasPadrao;
+    @Mock
+    private PersistentTokenRepository loginsLembrados;
 
     @InjectMocks
     private AuthService service;
@@ -256,6 +259,19 @@ class AuthServiceTest {
     }
 
     @Test
+    void redefinirSenhaDesconectaOsLoginsLembrados() {
+        Usuario conta = usuario(true, "HASH-ANTIGO", ProvedorLogin.LOCAL);
+        TokenUsuario token = new TokenUsuario(conta, TipoToken.REDEFINICAO_SENHA, "h", Instant.now().plusSeconds(600));
+        when(tokens.buscar("valor", TipoToken.REDEFINICAO_SENHA)).thenReturn(Optional.of(token));
+        when(encoder.encode("NovaSenha9")).thenReturn("HASH-NOVO");
+
+        service.redefinirSenha("valor", "NovaSenha9");
+
+        verify(loginsLembrados).removeUserTokens("ana@email.com");
+        assertThat(conta.getVersaoSessao()).isEqualTo(1); // as sessoes abertas caem
+    }
+
+    @Test
     void redefinirSenhaRecusaTokenJaUsado() {
         Usuario conta = usuario(true, "HASH", ProvedorLogin.LOCAL);
         TokenUsuario usado = new TokenUsuario(conta, TipoToken.REDEFINICAO_SENHA, "h", Instant.now().plusSeconds(600));
@@ -264,7 +280,7 @@ class AuthServiceTest {
 
         assertErro(() -> service.redefinirSenha("valor", "NovaSenha9"), HttpStatus.BAD_REQUEST, "LINK_INVALIDO");
 
-        verifyNoInteractions(encoder);
+        verifyNoInteractions(encoder, loginsLembrados);
         assertThat(conta.getSenhaHash()).isEqualTo("HASH");
     }
 
