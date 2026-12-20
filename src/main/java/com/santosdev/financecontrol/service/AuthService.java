@@ -9,6 +9,7 @@ import com.santosdev.financecontrol.model.Usuario;
 import com.santosdev.financecontrol.repository.UsuarioRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,14 +33,17 @@ public class AuthService {
     private final EmailService emails;
     private final PasswordEncoder encoder;
     private final CategoriasPadraoService categoriasPadrao;
+    private final PersistentTokenRepository loginsLembrados;
 
     public AuthService(UsuarioRepository usuarios, TokenService tokens, EmailService emails,
-                       PasswordEncoder encoder, CategoriasPadraoService categoriasPadrao) {
+                       PasswordEncoder encoder, CategoriasPadraoService categoriasPadrao,
+                       PersistentTokenRepository loginsLembrados) {
         this.usuarios = usuarios;
         this.tokens = tokens;
         this.emails = emails;
         this.encoder = encoder;
         this.categoriasPadrao = categoriasPadrao;
+        this.loginsLembrados = loginsLembrados;
     }
 
     public static String normalizar(String email) {
@@ -161,6 +165,9 @@ public class AuthService {
         usuario.setEmailVerificado(true); // quem recebeu o e-mail de redefinicao provou ser o dono do endereco
         usuario.zerarFalhasDeLogin();
         token.marcarComoUsado();
+        // Senha nova: todos os dispositivos precisam entrar de novo (sessoes abertas e logins lembrados).
+        usuario.encerrarSessoes();
+        loginsLembrados.removeUserTokens(usuario.getEmail());
     }
 
     /* ---------------- Entrar com o Google ---------------- */

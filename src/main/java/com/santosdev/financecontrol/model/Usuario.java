@@ -42,6 +42,10 @@ public class Usuario {
     @Column(nullable = false)
     private Instant criadoEm;
 
+    /** Sobe ao trocar ou redefinir a senha: as sessoes abertas com a versao antiga caem na proxima requisicao. */
+    @Column(nullable = false)
+    private int versaoSessao;
+
     protected Usuario() {
     }
 
@@ -77,6 +81,11 @@ public class Usuario {
         bloqueadoAte = null;
     }
 
+    /** Derruba todas as sessoes abertas desta conta, em qualquer dispositivo (veja ConferenciaDeSessaoFilter). */
+    public void encerrarSessoes() {
+        versaoSessao++;
+    }
+
     /** Nome mostrado no topo do sistema: o apelido, ou o primeiro nome quando nao ha apelido. */
     public String nomeDeExibicao() {
         if (apelido != null && !apelido.isBlank()) {
@@ -100,4 +109,5 @@ public class Usuario {
     public void setEmailVerificado(boolean emailVerificado) { this.emailVerificado = emailVerificado; }
     public Instant getBloqueadoAte() { return bloqueadoAte; }
     public Instant getCriadoEm() { return criadoEm; }
+    public int getVersaoSessao() { return versaoSessao; }
 }

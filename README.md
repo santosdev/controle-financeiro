@@ -148,6 +148,7 @@ Só a `DB_PASSWORD` é obrigatória.
 | `PORT` | Porta HTTP (padrão `8080`) |
 | `APP_BASE_URL` | Endereço público, usado nos links dos e-mails |
 | `COOKIE_SECURE` | `true` quando o site roda em HTTPS |
+| `REMEMBER_ME_KEY` | Chave do login lembrado ("continuar conectado"). Sem ela, uma chave aleatória é gerada a cada início |
 | `RESEND_API_KEY` | Envia e-mails pela API do Resend. Tem prioridade sobre o SMTP |
 | `MAIL_FROM` | Remetente dos e-mails |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Envio por SMTP (ex.: Gmail) |
@@ -158,13 +159,16 @@ A configuração do Gmail e do Google está em [docs/LOGIN.md](docs/LOGIN.md). A
 
 ## Testes
 
-São 153 testes unitários, que rodam sem banco e sem servidor de e-mail:
+São 174 testes unitários, que rodam sem banco e sem servidor de e-mail:
 
 ```bash
 ./mvnw test "-Dtest=!FinanceControlApplicationTests"
 ```
 
 O `FinanceControlApplicationTests` sobe a aplicação inteira e precisa de um PostgreSQL configurado.
+
+Os testes de integração de login e sessão (`LoginESessaoIntegracaoTest` e `CookiesDeLoginIntegracaoTest`) também
+sobem a aplicação inteira, mas com um PostgreSQL embutido baixado pelo Maven: rodam no comando acima, sem banco instalado.
 
 | Área | O que é verificado |
 |---|---|
@@ -179,6 +183,7 @@ O `FinanceControlApplicationTests` sobe a aplicação inteira e precisa de um Po
 | Perfil e foto | apelido, troca e bloqueio de senha, ordem da exclusão de conta, validação e recorte da imagem |
 | E-mail | chamada à API do Resend e prioridade sobre o SMTP |
 | Formulários | e-mail, senha, valor, casas decimais e tamanho dos campos |
+| Login lembrado e sessão | entrada pelo cookie (senha e Google), abas simultâneas, cookie copiado, troca e redefinição de senha, exclusão de conta, sair, fixação de sessão, atributos dos cookies, CSRF, limpeza |
 
 ## Autor
 

@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.imageio.ImageIO;
@@ -59,6 +60,8 @@ class PerfilServiceTest {
     private PasswordEncoder encoder;
     @Mock
     private UsuarioAtual usuarioAtual;
+    @Mock
+    private PersistentTokenRepository loginsLembrados;
 
     @InjectMocks
     private PerfilService service;
@@ -195,6 +198,17 @@ class PerfilServiceTest {
     }
 
     @Test
+    void alterarSenhaDesconectaOsLoginsLembrados() {
+        when(encoder.matches("Antiga123", "HASH")).thenReturn(true);
+        when(encoder.encode("Nova12345")).thenReturn("HASH-NOVO");
+
+        Usuario alterado = service.alterarSenha(new AlterarSenhaRequest("Antiga123", "Nova12345"));
+
+        verify(loginsLembrados).removeUserTokens("fabio@email.com");
+        assertThat(alterado.getVersaoSessao()).isEqualTo(1); // as sessoes abertas caem
+    }
+
+    @Test
     void alterarSenhaRecusaSenhaAtualErradaSemTrocar() {
         when(encoder.matches("Errada123", "HASH")).thenReturn(false);
 
@@ -207,6 +221,8 @@ class PerfilServiceTest {
 
         assertThat(conta.getSenhaHash()).isEqualTo("HASH");
         verify(encoder, never()).encode(any());
+        verifyNoInteractions(loginsLembrados);
+        assertThat(conta.getVersaoSessao()).isZero();
     }
 
     @Test
@@ -249,13 +265,22 @@ class PerfilServiceTest {
     }
 
     @Test
+    void excluirContaApagaOsLoginsLembrados() {
+        when(encoder.matches("Senha123", "HASH")).thenReturn(true);
+
+        service.excluirConta(new ExcluirContaRequest("Senha123"));
+
+        verify(loginsLembrados).removeUserTokens("fabio@email.com");
+    }
+
+    @Test
     void excluirContaComSenhaErradaNaoApagaNada() {
         when(encoder.matches("Errada123", "HASH")).thenReturn(false);
 
         assertThatThrownBy(() -> service.excluirConta(new ExcluirContaRequest("Errada123")))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCodigo()).isEqualTo("CONFIRMACAO_INCORRETA"));
 
-        verifyNoInteractions(transacoes, categorias);
+        verifyNoInteractions(transacoes, categorias, loginsLembrados);
         verify(usuarios, never()).deleteById(any());
     }
 

@@ -42,6 +42,7 @@ Ordem de prioridade do envio: Resend (`RESEND_API_KEY`) → SMTP (`SPRING_MAIL_*
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | do passo 1 |
 | `RESEND_API_KEY` | do passo 2 |
 | `COOKIE_SECURE` | `true` |
+| `REMEMBER_ME_KEY` | valor aleatório, gerado uma vez com `openssl rand -base64 32` (chave do login lembrado) |
 | `APP_BASE_URL` | endereço do serviço, ex.: `https://financecontrol.onrender.com` |
 
 `PORT` é definida pelo próprio Render. Cada push na `main` gera um novo deploy automaticamente.
@@ -65,5 +66,7 @@ Para voltar o código (**Manual Deploy → Deploy a specific commit** com o comm
 ## Limitações do plano gratuito
 
 - O serviço "dorme" após cerca de 15 minutos sem acesso; o primeiro acesso depois disso leva de 30 a 60 segundos.
-- As sessões ficam na memória da aplicação: quando ela reinicia ou acorda, é preciso entrar de novo.
+- As sessões ficam na memória da aplicação e se perdem quando ela reinicia ou acorda. Quem já entrou não percebe:
+  o cookie do login lembrado (`FINANCECONTROL_LEMBRAR`, tokens na tabela `persistent_logins`) abre uma sessão nova
+  sozinho. Veja [LOGIN.md](LOGIN.md#continuar-conectado-login-lembrado).
 - 512 MB de memória: o `Dockerfile` já limita a JVM para caber nesse espaço.

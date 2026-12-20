@@ -14,6 +14,7 @@ import com.santosdev.financecontrol.repository.UsuarioRepository;
 import com.santosdev.financecontrol.security.UsuarioAtual;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +34,18 @@ public class PerfilService {
     private final CategoriaRepository categorias;
     private final PasswordEncoder encoder;
     private final UsuarioAtual usuarioAtual;
+    private final PersistentTokenRepository loginsLembrados;
 
     public PerfilService(UsuarioRepository usuarios, FotoUsuarioRepository fotos, TransacaoRepository transacoes,
-                         CategoriaRepository categorias, PasswordEncoder encoder, UsuarioAtual usuarioAtual) {
+                         CategoriaRepository categorias, PasswordEncoder encoder, UsuarioAtual usuarioAtual,
+                         PersistentTokenRepository loginsLembrados) {
         this.usuarios = usuarios;
         this.fotos = fotos;
         this.transacoes = transacoes;
         this.categorias = categorias;
         this.encoder = encoder;
         this.usuarioAtual = usuarioAtual;
+        this.loginsLembrados = loginsLembrados;
     }
 
     /** Dados do usuario para a tela. Vazio se a conta nao existe mais (sessao antiga de conta excluida). */
@@ -102,9 +106,13 @@ public class PerfilService {
 
     /* ---------------- Senha ---------------- */
 
-    /** Errar a senha atual conta como tentativa de login, para a tela nao servir de atalho para adivinhar senhas. */
+    /**
+     * Errar a senha atual conta como tentativa de login, para a tela nao servir de atalho para adivinhar senhas.
+     * Derruba as sessoes e os logins lembrados de todos os dispositivos; devolve a conta para o PerfilController
+     * reabrir a sessao deste navegador.
+     */
     @Transactional(noRollbackFor = ApiException.class)
-    public void alterarSenha(AlterarSenhaRequest req) {
+    public Usuario alterarSenha(AlterarSenhaRequest req) {
         Usuario usuario = atual();
         if (usuario.isVisitante()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VISITANTE",
@@ -116,6 +124,9 @@ public class PerfilService {
         }
         conferirSenhaOuFalhar(usuario, req.senhaAtual(), "SENHA_ATUAL_INCORRETA", "A senha atual está incorreta.");
         usuario.setSenhaHash(encoder.encode(req.novaSenha()));
+        usuario.encerrarSessoes();
+        loginsLembrados.removeUserTokens(usuario.getEmail());
+        return usuario;
     }
 
     /* ---------------- Excluir conta ---------------- */
@@ -138,6 +149,8 @@ public class PerfilService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "CONFIRMACAO_INCORRETA",
                     "Digite o e-mail da conta exatamente como aparece em \"E-mail\".");
         }
+        // Os logins lembrados ficam pelo e-mail (sem chave estrangeira), entao nao saem por cascata.
+        loginsLembrados.removeUserTokens(usuario.getEmail());
         apagarTudoDoUsuario(usuario.getId());
     }
 
