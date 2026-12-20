@@ -240,3 +240,16 @@ button.botao-google { cursor: pointer; font-family: inherit; }
 .texto-legal p, .texto-legal li { line-height: 1.65; color: var(--texto); }
 .texto-legal ul { padding-left: 20px; }
 .texto-legal a { color: var(--primaria-texto); font-weight: 600; }
+
+/* Botão "Instalar app" na arte do topo, à esquerda do botão de tema, com o mesmo visual dele. */
+.auth-arte .botao-instalar {
+    position: absolute;
+    top: 14px;
+    right: 62px;
+    z-index: 1;
+    background: rgba(255, 255, 255, .16);
+    border-color: rgba(255, 255, 255, .35);
+    color: #fff;
+    backdrop-filter: blur(6px);
+}
+.auth-arte .botao-instalar:hover { background: rgba(255, 255, 255, .28); }
