@@ -88,7 +88,7 @@ const Perfil = (() => {
                 $("perfil-botao").focus();
             }
         });
-        // Qualquer item do menu (Meu perfil, tema, Sair) fecha o menu depois de agir.
+        // Qualquer item do menu (Meu perfil, Sair) fecha o menu depois de agir.
         $("perfil-menu").querySelectorAll("[role=menuitem]").forEach((item) => item.addEventListener("click", fecharMenu));
 
         $("menu-meu-perfil").addEventListener("click", abrirPagina);
