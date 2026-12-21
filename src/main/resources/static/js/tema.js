@@ -21,6 +21,7 @@
         }
     }
 
+    // O botão mostra a lua no tema claro e o sol no escuro (CSS); aqui só o texto acessível acompanha.
     function aplicar(tema) {
         raiz.setAttribute("data-tema", tema);
         const botao = document.getElementById("botao-tema");
@@ -28,10 +29,16 @@
             const paraEscuro = tema === "claro";
             botao.setAttribute("aria-label", paraEscuro ? "Ativar modo escuro" : "Ativar modo claro");
             botao.setAttribute("title", paraEscuro ? "Modo escuro" : "Modo claro");
-            // No menu do perfil o botão tem um texto visível; nas telas de login ele só tem ícone.
-            const rotulo = document.getElementById("tema-rotulo");
-            if (rotulo) rotulo.textContent = paraEscuro ? "Modo escuro" : "Modo claro";
         }
+    }
+
+    // Transição de cores só durante a troca (no carregamento o tema entra direto, sem animar).
+    let fimTransicao;
+    function trocarComTransicao(tema) {
+        raiz.classList.add("trocando-tema");
+        aplicar(tema);
+        clearTimeout(fimTransicao);
+        fimTransicao = setTimeout(() => raiz.classList.remove("trocando-tema"), 300);
     }
 
     // Sem escolha salva, segue o tema do sistema operacional.
@@ -43,10 +50,12 @@
 
     document.addEventListener("DOMContentLoaded", () => {
         aplicar(raiz.getAttribute("data-tema"));
-        document.getElementById("botao-tema").addEventListener("click", () => {
+        const botao = document.getElementById("botao-tema");
+        if (!botao) return; // ex.: offline.html não tem botão de tema
+        botao.addEventListener("click", () => {
             const novo = raiz.getAttribute("data-tema") === "escuro" ? "claro" : "escuro";
             salvar(novo);
-            aplicar(novo);
+            trocarComTransicao(novo);
         });
     });
 })();

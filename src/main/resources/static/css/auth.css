@@ -245,7 +245,7 @@ button.botao-google { cursor: pointer; font-family: inherit; }
 .auth-arte .botao-instalar {
     position: absolute;
     top: 14px;
-    right: 62px;
+    right: 64px; /* 16px de margem + 40px do botão de tema + 8px de espaço */
     z-index: 1;
     background: rgba(255, 255, 255, .16);
     border-color: rgba(255, 255, 255, .35);
